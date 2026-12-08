@@ -1,6 +1,6 @@
 # Morcego Pixel
 
-A neblina de três oitavas recebe luz de uma lua procedural. O sonar automático e os cliques distorcem as UVs e separam os canais de cor na crista da onda. Os sete quadros originais foram transcritos para Canvas sem suavização.
+O cenário GLSL traz céu abissal, estrelas que cintilam, lua prateada e duas silhuetas no horizonte. O sonar automático desenha anéis verde-ácido e o acionamento manual desenha anéis ciano. Ambos refratam as coordenadas radialmente perto da crista. Os sete quadros originais foram transcritos para Canvas sem suavização.
 
 Mova o ponteiro para guiar o morcego com física de mola. Clique, toque ou acione a caverna pelo teclado para emitir sonar. Selecione um modo de voo e alterne as linhas CRT ou o áudio sintetizado pelo painel. O som começa desativado. Selecione um quadro para inspecioná-lo e pressione novamente para retomar a animação.
 
