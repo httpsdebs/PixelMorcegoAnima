@@ -1,6 +1,6 @@
 # Morcego Pixel
 
-O cenário GLSL traz céu abissal, estrelas que cintilam, lua prateada e duas silhuetas no horizonte. O sonar automático desenha anéis verde-ácido e o acionamento manual desenha anéis ciano. Ambos refratam as coordenadas radialmente perto da crista. Os sete quadros originais foram transcritos para Canvas sem suavização.
+O cenário GLSL traz céu abissal, estrelas que cintilam, lua cheia branco-dourada, nuvens discretas e silhuetas de montanhas e pinheiros. O sonar automático e o movimento do ponteiro desenham anéis verde-ácido e o acionamento manual desenha anéis ciano. Ambos refratam as coordenadas radialmente perto da crista. Os sete quadros originais foram transcritos para Canvas sem suavização.
 
 Mova o ponteiro para guiar o morcego com física de mola. Clique, toque ou acione a caverna pelo teclado para emitir sonar. Selecione um modo de voo e alterne as linhas CRT ou o áudio sintetizado pelo painel. O som começa desativado. Selecione um quadro para inspecioná-lo e pressione novamente para retomar a animação.
 

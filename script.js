@@ -3,9 +3,9 @@
 const source = fragmentHeader + `
 uniform vec3 uAuto;
 uniform float uCRT;
-const vec3 navy=vec3(4,7,15)/255.;
-const vec3 horizonBlue=vec3(10,22,40)/255.;
-const vec3 moonlight=vec3(186,230,253)/255.;
+const vec3 navy=vec3(2,6,23)/255.;
+const vec3 horizonBlue=vec3(11,29,58)/255.;
+const vec3 moonlight=vec3(254,243,199)/255.;
 const vec3 cyan=vec3(34,211,238)/255.;
 const vec3 lime=vec3(163,230,53)/255.;
 
@@ -36,6 +36,20 @@ float skyStars(vec2 point,float gridSize){
   float twinkle=.54+.46*sin(uTime*(.65+seed*1.6)+seed*29.);
   return step(.81,seed)*core*(.30+.70*twinkle);
 }
+float mountains(float x){
+  return .13+.14*noise(vec2(x*7.,3.4))+.035*noise(vec2(x*24.,8.1))+.019*sin(x*36.);
+}
+float pines(vec2 uv){
+  float column=uv.x*64.;
+  float seed=hash(vec2(floor(column),19.));
+  float ground=.078+.026*noise(vec2(uv.x*12.,13.));
+  float tip=.027+.065*seed;
+  float height=(uv.y-ground)/tip;
+  float branch=fract(height*4.0);
+  float width=(1.-height)*(.27+.19*branch);
+  float tree=(1.-smoothstep(width,width+.065,abs(fract(column)-.5)))*step(0.,height)*step(height,1.);
+  return max(tree,1.-smoothstep(ground,ground+.003,uv.y));
+}
 void main(){
   vec2 uv=gl_FragCoord.xy/uResolution;
   float aspect=uResolution.x/uResolution.y;
@@ -43,13 +57,17 @@ void main(){
   vec2 point=sky*vec2(aspect,1.);
   vec2 lunar=(sky-vec2(.79,.77)+(uPointer-.5)*.013)*vec2(aspect,1.);
   float moonDistance=length(lunar);
-  float ridges=.115+.085*fbm(vec2(sky.x*10.,3.))+.016*sin(sky.x*51.);
-  float nearRidges=.064+.096*noise(vec2(sky.x*14.,9.));
+  float ridges=mountains(sky.x);
   vec3 color=mix(navy,horizonBlue,pow(clamp(1.-sky.y,0.,1.),1.2));
-  color+=moonlight*(.093*exp(-moonDistance*7.)+.80*(1.-smoothstep(.046,.049,moonDistance)));
+  float moon=1.-smoothstep(.054,.057,moonDistance);
+  float mare=noise(lunar*61.+13.)*.075;
+  color=mix(color,moonlight*(1.-mare),moon);
+  color+=moonlight*.095*exp(-moonDistance*9.)*(1.-moon);
+  float cloud=smoothstep(.55,.91,fbm(sky*vec2(7.,29.)+vec2(uTime*.023,2.)));
+  color=mix(color,vec3(.14,.23,.35),cloud*.20*(1.-moon));
   color+=moonlight*(skyStars(point,28.)*.66+skyStars(point+3.71,52.)*.29)*smoothstep(.16,.35,sky.y);
-  color=mix(vec3(.022,.037,.064),color,smoothstep(ridges,ridges+.005,sky.y));
-  color=mix(navy*.56,color,smoothstep(nearRidges,nearRidges+.004,sky.y));
+  color=mix(vec3(.018,.032,.069),color,smoothstep(ridges,ridges+.004,sky.y));
+  color=mix(color,navy*.56,pines(sky));
   color+=cyan*ring(uv,uClick,aspect)+lime*ring(uv,uAuto,aspect)*.85;
   color*=1.-uCRT*.075*(.5+.5*cos(gl_FragCoord.y*2.094));
   fragColor=vec4(color,1.);
@@ -62,6 +80,16 @@ const mode=document.querySelector('#mode');
 const crt=document.querySelector('#crt');
 const sound=document.querySelector('#sound');
 let audio, selected=-1, nextPulse=.6, auto=[.5,.5,-100];
+let lastCursor=null, lastMotionPulse=-100, queuedPulse=null;
+cave.addEventListener('pointermove',event=>{
+  const box=cave.getBoundingClientRect();
+  const cursor=[clamp((event.clientX-box.left)/box.width),clamp(1-(event.clientY-box.top)/box.height)];
+  if(!lastCursor || Math.hypot(cursor[0]-lastCursor[0],cursor[1]-lastCursor[1])>.042){
+    queuedPulse=cursor;
+    lastCursor=cursor;
+  }
+});
+cave.addEventListener('pointerleave',()=>{lastCursor=null;queuedPulse=null;});
 let x=.5,y=.48,vx=0,vy=0;
 const starSeeds=Array.from({length:94},(_,i)=>[(i*79%101)/101,(i*59%97)/97,i%7]);
 
@@ -69,6 +97,14 @@ const sprites=spriteData.data.map(frame=>{
   const image=document.createElement('canvas');
   image.width=image.height=64;
   const pixels=image.getContext('2d');
+  pixels.fillStyle='#98e7fa';
+  frame.forEach(points=>{
+    for(let i=0;i<points.length;i+=2){
+      const x=points.charCodeAt(i)-65, y=points.charCodeAt(i+1)-65;
+      pixels.fillRect(x-1,y,3,1);
+      pixels.fillRect(x,y-1,1,3);
+    }
+  });
   frame.forEach((points,index)=>{
     const color=spriteData.colors[index];
     pixels.fillStyle=({202020:'#646a9d','54556b':'#b0bde3'})[color] || '#'+color;
@@ -116,6 +152,12 @@ const scene=createScene({
     vy=(vy+(targetY-y)*spring*dt)*Math.exp(-6*dt);
     x=clamp(x+vx*dt,.10,.90);
     y=clamp(y+vy*dt,.13,.87);
+    if(queuedPulse && t-lastMotionPulse>.46){
+      auto=[...queuedPulse,t];
+      lastMotionPulse=t;
+      queuedPulse=null;
+      nextPulse=Math.max(nextPulse,t+.7);
+    }
     if (dt && t>=nextPulse) {
       auto=[x,y,t];
       nextPulse=t+(type===2?1.15:3.1);
@@ -131,20 +173,27 @@ const scene=createScene({
   },
   fallback(ctx,w,h,state){
     const gradient=ctx.createLinearGradient(0,0,0,h);
-    gradient.addColorStop(0,'#04070f');
-    gradient.addColorStop(1,'#0a1628');
+    gradient.addColorStop(0,'#020617');
+    gradient.addColorStop(1,'#0b1d3a');
     ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
-    glow(ctx,w*.79,h*.23,h*.33,'#bae6fd32');
-    ctx.fillStyle='#bae6fd';ctx.beginPath();ctx.arc(w*.79,h*.23,h*.047,0,Math.PI*2);ctx.fill();
+    glow(ctx,w*.79,h*.23,h*.33,'#fef3c731');
+    ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.arc(w*.79,h*.23,h*.054,0,Math.PI*2);ctx.fill();
     for(const [sx,sy,seed] of starSeeds){
       ctx.globalAlpha=.54+.36*Math.sin(state.time*(.6+seed*.2)+sx*26);
       ctx.fillRect(sx*w,sy*h*.77,seed%3===0?2:1,seed%3===0?2:1);
     }
     ctx.globalAlpha=1;
-    ctx.fillStyle='#050b17';
+    ctx.fillStyle='#050b1a';
     ctx.beginPath();ctx.moveTo(0,h);
     for(let i=0;i<=60;i++) ctx.lineTo(w*i/60,h*(.865+.033*Math.sin(i*.35)+.019*Math.sin(i*1.9)));
     ctx.lineTo(w,h);ctx.fill();
+    ctx.fillStyle='#01040e';
+    ctx.fillRect(0,h*.922,w,h*.079);
+    for(let i=0;i<50;i++){
+      const x=(i+.5)*w/50;
+      const top=h*(.855+.053*(i*13%23)/23);
+      ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x-w*.009,h*.94);ctx.lineTo(x+w*.009,h*.94);ctx.fill();
+    }
     for(const [pulse,color] of [[state.click,'#22d3ee'],[auto,'#a3e635']]){
       const [px,py,stamp]=pulse,age=state.time-stamp;
       if(age>2.3) continue;
