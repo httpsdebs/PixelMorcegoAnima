@@ -9,6 +9,10 @@
 Animação de um morcego construída com sete quadros de pixel art.<br>
 Guie o voo pelo cenário com o ponteiro.
 
+## Interação
+
+Clique ou toque no céu para dar impulso ao voo e disparar o sonar. A velocidade determina a inclinação e o retorno gradual do morcego.
+
 ## Tecnologias
 
 JavaScript, GLSL, Canvas.
