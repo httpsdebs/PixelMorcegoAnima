@@ -4,7 +4,7 @@ const source = fragmentHeader + `
 uniform vec3 uAuto;
 uniform float uCRT;
 const vec3 navy=vec3(2,6,23)/255.;
-const vec3 horizonBlue=vec3(11,29,58)/255.;
+const vec3 horizonBlue=vec3(10,51,104)/255.;
 const vec3 moonlight=vec3(254,243,199)/255.;
 const vec3 cyan=vec3(34,211,238)/255.;
 const vec3 lime=vec3(163,230,53)/255.;
@@ -68,7 +68,7 @@ void main(){
   color+=moonlight*(skyStars(point,28.)*.66+skyStars(point+3.71,52.)*.29)*smoothstep(.16,.35,sky.y);
   color=mix(vec3(.018,.032,.069),color,smoothstep(ridges,ridges+.004,sky.y));
   color=mix(color,navy*.56,pines(sky));
-  color+=cyan*ring(uv,uClick,aspect)+lime*ring(uv,uAuto,aspect)*.85;
+  color+=1.45*cyan*ring(uv,uClick,aspect)+lime*ring(uv,uAuto,aspect)*.85;
   color*=1.-uCRT*.075*(.5+.5*cos(gl_FragCoord.y*2.094));
   fragColor=vec4(color,1.);
 }`;
@@ -140,7 +140,25 @@ sound.addEventListener('click',async()=>{
 });
 
 const scene=createScene({
-  surface:cave,sources:[source],activate:ping,
+  surface:cave,sources:[source],activate(state){
+    ping();
+    const [px,py]=state.click;
+    if(reduced.matches){
+      x=clamp(px,.1,.9);
+      y=clamp(py,.13,.87);
+      vx=vy=0;
+      return;
+    }
+    // Impulse in normalized stage coordinates; the spring handles the return.
+    const dx=px-x, dy=py-y;
+    const distance=Math.hypot(dx,dy);
+    const bearing=distance<.08 ? (x>.5?2.4:.74) : Math.atan2(dy,dx);
+    vx=clamp(vx*.5+1.55*Math.cos(bearing),-2,2);
+    vy=clamp(vy*.5+1.55*Math.sin(bearing),-2,2);
+    auto=[x,y,state.time];
+    nextPulse=state.time+1.4;
+    queuedPulse=null;
+  },
   update(state,dt){
     const type=mode.selectedIndex;
     const [px,py]=state.pointer;
@@ -169,12 +187,16 @@ const scene=createScene({
     ctx.imageSmoothingEnabled=false;
     const frame=selected<0?Math.floor(t*(type===1?22:17))%sprites.length:selected;
     const size=Math.max(64,64*Math.floor(Math.min(overlay.width,overlay.height)/170));
-    ctx.drawImage(sprites[frame],Math.round(x*overlay.width-size/2),Math.round((1-y)*overlay.height-size/2),size,size);
+    ctx.save();
+    ctx.translate(Math.round(x*overlay.width),Math.round((1-y)*overlay.height));
+    if(!reduced.matches) ctx.rotate(clamp(vx*.55,-.8,.8));
+    ctx.drawImage(sprites[frame],-size/2,-size/2,size,size);
+    ctx.restore();
   },
   fallback(ctx,w,h,state){
     const gradient=ctx.createLinearGradient(0,0,0,h);
     gradient.addColorStop(0,'#020617');
-    gradient.addColorStop(1,'#0b1d3a');
+    gradient.addColorStop(1,'#0a3368');
     ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
     glow(ctx,w*.79,h*.23,h*.33,'#fef3c731');
     ctx.fillStyle='#fef3c7';ctx.beginPath();ctx.arc(w*.79,h*.23,h*.054,0,Math.PI*2);ctx.fill();
